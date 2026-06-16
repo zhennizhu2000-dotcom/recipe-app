@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#E8734A">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="我的菜谱">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="images/icon-192.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png">
+  <title>我的菜谱</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ====== 页面容器 ====== -->
+
+  <!-- 首页 -->
+  <div id="page-home" class="page active">
+    <header class="page-header">
+      <h1 class="app-title">🍳 我的菜谱</h1>
+      <div class="header-actions">
+        <button id="btn-export" class="btn-icon" title="导出备份" onclick="exportData()">📥</button>
+        <label for="import-input" class="btn-icon" title="导入备份">📤
+          <input type="file" id="import-input" accept=".json" style="display:none" onchange="importData(event)">
+        </label>
+      </div>
+    </header>
+    <div class="search-bar">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="search-input" placeholder="搜索菜谱名称、食材..." autocomplete="off">
+      <button id="btn-search-clear" class="btn-icon search-clear" style="display:none" onclick="clearSearch()">✕</button>
+    </div>
+    <div id="category-filter" class="category-filter"></div>
+    <div id="recipe-grid" class="recipe-grid">
+      <div class="empty-state">
+        <div class="empty-icon">🍽️</div>
+        <p>还没有菜谱，快来添加第一个吧！</p>
+        <button class="btn-primary" onclick="navigate('edit')">+ 添加菜谱</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 详情页 -->
+  <div id="page-detail" class="page">
+    <header class="page-header">
+      <button class="btn-icon btn-back" onclick="navigate('home')">‹</button>
+      <h1 class="page-title">菜谱详情</h1>
+      <div class="header-actions">
+        <button id="btn-edit-recipe" class="btn-icon" onclick="editCurrentRecipe()" title="编辑">✏️</button>
+        <button id="btn-delete-recipe" class="btn-icon" onclick="deleteCurrentRecipe()" title="删除">🗑️</button>
+      </div>
+    </header>
+    <div id="detail-content" class="detail-content"></div>
+  </div>
+
+  <!-- 编辑页（新增/编辑共用） -->
+  <div id="page-edit" class="page">
+    <header class="page-header">
+      <button class="btn-icon btn-back" onclick="navigate('home')">‹</button>
+      <h1 class="page-title" id="edit-title">新增菜谱</h1>
+      <button class="btn-save" id="btn-save" onclick="saveRecipe()">保存</button>
+    </header>
+    <div class="edit-form">
+      <!-- 基本信息 -->
+      <div class="form-section">
+        <div class="form-group">
+          <label class="form-label">菜名 *</label>
+          <input type="text" id="edit-name" class="form-input" placeholder="如：红烧肉" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">简介</label>
+          <textarea id="edit-desc" class="form-input form-textarea" rows="2" placeholder="简单描述这道菜..."></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group form-half">
+            <label class="form-label">分类</label>
+            <select id="edit-category" class="form-input" multiple size="1" onmousedown="toggleSelectSize(this)">
+              <option value="川菜">🌶️ 川菜</option>
+              <option value="粤菜">🥬 粤菜</option>
+              <option value="湘菜">🔥 湘菜</option>
+              <option value="苏菜">🦐 苏菜</option>
+              <option value="浙菜">🐟 浙菜</option>
+              <option value="闽菜">🍲 闽菜</option>
+              <option value="徽菜">🥘 徽菜</option>
+              <option value="鲁菜">🥟 鲁菜</option>
+              <option value="东北菜">🍖 东北菜</option>
+              <option value="西北菜">🥩 西北菜</option>
+              <option value="日料">🍣 日料</option>
+              <option value="韩餐">🥬 韩餐</option>
+              <option value="西餐">🥗 西餐</option>
+              <option value="东南亚">🍜 东南亚</option>
+              <option value="早餐">🌅 早餐</option>
+              <option value="午餐">☀️ 午餐</option>
+              <option value="晚餐">🌙 晚餐</option>
+              <option value="甜品">🍰 甜品</option>
+              <option value="饮品">🥤 饮品</option>
+              <option value="小食">🍿 小食</option>
+              <option value="主食">🍚 主食</option>
+              <option value="汤羹">🥣 汤羹</option>
+              <option value="凉菜">🥒 凉菜</option>
+              <option value="烘焙">🥖 烘焙</option>
+              <option value="其他">📌 其他</option>
+            </select>
+            <div id="edit-category-tags" class="tag-list"></div>
+          </div>
+          <div class="form-group form-half">
+            <label class="form-label">难度</label>
+            <select id="edit-difficulty" class="form-input">
+              <option value="easy">🌟 简单</option>
+              <option value="medium" selected>🌟🌟 中等</option>
+              <option value="hard">🌟🌟🌟 困难</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group form-third">
+            <label class="form-label">准备 (分钟)</label>
+            <input type="number" id="edit-prep-time" class="form-input" placeholder="15" min="0">
+          </div>
+          <div class="form-group form-third">
+            <label class="form-label">烹饪 (分钟)</label>
+            <input type="number" id="edit-cook-time" class="form-input" placeholder="30" min="0">
+          </div>
+          <div class="form-group form-third">
+            <label class="form-label">份量 (人)</label>
+            <input type="number" id="edit-servings" class="form-input" placeholder="2" min="1" value="2">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">标签（逗号分隔）</label>
+          <input type="text" id="edit-tags" class="form-input" placeholder="如：快手菜, 下饭菜, 家常">
+        </div>
+      </div>
+
+      <!-- 图片 -->
+      <div class="form-section">
+        <label class="form-label">照片</label>
+        <div id="edit-photos" class="photo-grid"></div>
+        <div class="photo-upload-area" onclick="document.getElementById('photo-input').click()">
+          <input type="file" id="photo-input" accept="image/*" capture="environment" multiple style="display:none" onchange="handlePhotoUpload(event)">
+          <span class="photo-upload-icon">📷</span>
+          <span>点击拍照或选择照片</span>
+        </div>
+      </div>
+
+      <!-- 食材 -->
+      <div class="form-section">
+        <div class="section-header">
+          <label class="form-label">食材清单</label>
+          <button class="btn-sm" onclick="addIngredient()">+ 添加食材</button>
+        </div>
+        <div id="ingredient-list" class="ingredient-list">
+          <div class="ingredient-row" data-index="0">
+            <input type="text" class="form-input ing-name" placeholder="食材名称" list="ingredient-suggestions">
+            <input type="number" class="form-input ing-amount" placeholder="用量" step="0.1" min="0">
+            <select class="form-input ing-unit">
+              <option value="克">克</option>
+              <option value="千克">千克</option>
+              <option value="毫升">毫升</option>
+              <option value="升">升</option>
+              <option value="个">个</option>
+              <option value="只">只</option>
+              <option value="条">条</option>
+              <option value="片">片</option>
+              <option value="块">块</option>
+              <option value="根">根</option>
+              <option value="颗">颗</option>
+              <option value="瓣">瓣</option>
+              <option value="把">把</option>
+              <option value="勺">勺</option>
+              <option value="汤匙">汤匙</option>
+              <option value="茶匙">茶匙</option>
+              <option value="碗">碗</option>
+              <option value="杯">杯</option>
+              <option value="适量">适量</option>
+              <option value="少许">少许</option>
+            </select>
+            <button class="btn-icon btn-remove" onclick="removeIngredient(this)">✕</button>
+          </div>
+        </div>
+        <datalist id="ingredient-suggestions">
+          <option value="猪肉"><option value="牛肉"><option value="鸡肉"><option value="排骨">
+          <option value="鸡蛋"><option value="豆腐"><option value="土豆"><option value="番茄">
+          <option value="洋葱"><option value="胡萝卜"><option value="青椒"><option value="白菜">
+          <option value="大蒜"><option value="生姜"><option value="葱"><option value="酱油">
+          <option value="料酒"><option value="盐"><option value="糖"><option value="醋">
+          <option value="生抽"><option value="老抽"><option value="蚝油"><option value="淀粉">
+          <option value="面粉"><option value="大米"><option value="面条"><option value="油">
+        </datalist>
+      </div>
+
+      <!-- 步骤 -->
+      <div class="form-section">
+        <div class="section-header">
+          <label class="form-label">烹饪步骤</label>
+          <button class="btn-sm" onclick="addStep()">+ 添加步骤</button>
+        </div>
+        <div id="step-list" class="step-list"></div>
+      </div>
+
+      <!-- 小贴士 -->
+      <div class="form-section">
+        <label class="form-label">小贴士</label>
+        <textarea id="edit-tips" class="form-input form-textarea" rows="3" placeholder="有什么经验心得分享？"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- 收藏页 -->
+  <div id="page-favorites" class="page">
+    <header class="page-header">
+      <button class="btn-icon btn-back" onclick="navigate('home')">‹</button>
+      <h1 class="page-title">⭐ 收藏的菜谱</h1>
+    </header>
+    <div id="favorites-grid" class="recipe-grid"></div>
+  </div>
+
+  <!-- 购物清单页 -->
+  <div id="page-shopping" class="page">
+    <header class="page-header">
+      <button class="btn-icon btn-back" onclick="navigate('home')">‹</button>
+      <h1 class="page-title">🛒 购物清单</h1>
+      <button class="btn-sm" onclick="generateShoppingList()">生成</button>
+    </header>
+    <div class="shopping-select">
+      <p class="shopping-hint">选择需要采购的菜谱：</p>
+      <div id="shopping-recipe-list" class="shopping-recipe-list"></div>
+    </div>
+    <div id="shopping-result" class="shopping-result"></div>
+  </div>
+
+  <!-- ====== 全局组件 ====== -->
+
+  <!-- 底部导航 -->
+  <nav id="bottom-nav" class="bottom-nav">
+    <button class="nav-item active" data-page="home" onclick="navigate('home')">
+      <span class="nav-icon">🏠</span>
+      <span class="nav-label">首页</span>
+    </button>
+    <button class="nav-item" data-page="favorites" onclick="navigate('favorites')">
+      <span class="nav-icon">⭐</span>
+      <span class="nav-label">收藏</span>
+    </button>
+    <button class="nav-item nav-add" onclick="navigate('edit')">
+      <span class="nav-add-icon">+</span>
+    </button>
+    <button class="nav-item" data-page="shopping" onclick="navigate('shopping')">
+      <span class="nav-icon">🛒</span>
+      <span class="nav-label">购物</span>
+    </button>
+    <button class="nav-item" data-page="search" onclick="document.getElementById('search-input').focus()">
+      <span class="nav-icon">🔍</span>
+      <span class="nav-label">搜索</span>
+    </button>
+  </nav>
+
+  <!-- 计时器弹窗 -->
+  <div id="timer-modal" class="modal-overlay" style="display:none">
+    <div class="modal-content timer-modal">
+      <div class="timer-step">⏲️ <span id="timer-step-desc">步骤描述</span></div>
+      <div id="timer-display" class="timer-display">05:00</div>
+      <div class="timer-controls">
+        <button id="timer-btn" class="btn-primary timer-btn" onclick="toggleTimer()">▶ 开始</button>
+        <button class="btn-secondary timer-btn" onclick="resetTimer()">↺ 重置</button>
+        <button class="btn-secondary timer-btn" onclick="closeTimer()">✕ 关闭</button>
+      </div>
+      <div class="timer-progress">
+        <div id="timer-bar" class="timer-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 通知 -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- ====== 脚本 ====== -->
+  <script src="js/utils.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/app.js"></script>
+
+  <!-- Service Worker 注册 -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
